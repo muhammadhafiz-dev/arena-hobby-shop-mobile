@@ -12,9 +12,11 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Arena Hobby Shop', // Mengubah judul sesuai tema tugas
+      title: 'Arena Hobby Shop',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSwatch(primarySwatch: Colors.blue)
+        // This is the theme of your application.
+        // TRY THIS: Ganti warna utama aplikasi sesuai kebutuhan.
+        colorScheme: ColorScheme.fromSwatch(primarySwatch: Colors.red)
             .copyWith(secondary: Colors.blueAccent[400]),
       ),
       home: MyHomePage(),

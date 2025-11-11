@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:arena_hobby_shop/widgets/left_drawer.dart';
+import 'package:arena_hobby_shop/product_form.dart';
 
 class MyHomePage extends StatelessWidget {
   MyHomePage({super.key});
@@ -9,17 +11,15 @@ class MyHomePage extends StatelessWidget {
   final String kelas = "B"; // kelas
 
   // Daftar item untuk tombol-tombol utama
-  // Untuk tombol All Products, My Products, Create Product
   final List<ItemHomepage> items = [
     ItemHomepage("All Products", Icons.store, Colors.blue),
     ItemHomepage("My Products", Icons.shopping_bag, Colors.green),
     ItemHomepage("Create Product", Icons.add_box, Colors.red),
   ];
 
-  // Ini untuk homepage
   @override
   Widget build(BuildContext context) {
-    // Scaffold menyediakan struktur dasar halaman dengan AppBar dan body.
+    // Scaffold menyediakan struktur dasar halaman dengan AppBar, Drawer, dan body.
     return Scaffold(
       // AppBar adalah bagian atas halaman yang menampilkan judul.
       appBar: AppBar(
@@ -31,11 +31,14 @@ class MyHomePage extends StatelessWidget {
             fontWeight: FontWeight.bold,
           ),
         ),
-        // Mengubah Warna latar belakang AppBar menjadi warna merah.
+        // Warna latar belakang AppBar diambil dari skema warna tema aplikasi.
         backgroundColor: Colors.red,
       ),
 
-      // Body halaman dengan padding di sekelilingnya.
+      // Drawer navigasi di sisi kiri
+      drawer: const LeftDrawer(),
+
+      // Body halaman utama
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         // Menyusun widget secara vertikal dalam sebuah kolom.
@@ -55,40 +58,30 @@ class MyHomePage extends StatelessWidget {
             // Memberikan jarak vertikal 16 unit.
             const SizedBox(height: 16.0),
 
-            // Menempatkan widget berikutnya di tengah halaman.
-            Center(
-              child: Column(
-                // Menyusun teks dan grid item secara vertikal.
-                children: [
-                  // Menampilkan teks sambutan dengan gaya tebal dan ukuran 18.
-                  const Padding(
-                    padding: EdgeInsets.only(top: 16.0),
-                    child: Text(
-                      'Selamat datang di Football Shop',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 18.0,
-                      ),
-                    ),
-                  ),
-
-                  // Grid untuk menampilkan ItemCard dalam bentuk grid 3 kolom.
-                  GridView.count(
-                    primary: true,
-                    padding: const EdgeInsets.all(20),
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                    crossAxisCount: 3,
-                    // Agar grid menyesuaikan tinggi kontennya.
-                    shrinkWrap: true,
-
-                    // Menampilkan ItemCard untuk setiap item dalam list items.
-                    children: items.map((ItemHomepage item) {
-                      return ItemCard(item);
-                    }).toList(),
-                  ),
-                ],
+            // Menampilkan teks sambutan
+            const Text(
+              'Selamat datang di Arena Hobby Shop',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 18.0,
               ),
+            ),
+
+            const SizedBox(height: 12.0),
+
+            // Grid untuk menampilkan ItemCard dalam bentuk grid 3 kolom.
+            GridView.count(
+              primary: true,
+              padding: const EdgeInsets.all(20),
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+              crossAxisCount: 3,
+              shrinkWrap: true,
+
+              // Menampilkan ItemCard untuk setiap item dalam list items.
+              children: items.map((ItemHomepage item) {
+                return ItemCard(item);
+              }).toList(),
             ),
           ],
         ),
@@ -97,11 +90,9 @@ class MyHomePage extends StatelessWidget {
   }
 }
 
-
 // Class InfoCard
 class InfoCard extends StatelessWidget {
   // Kartu informasi yang menampilkan title dan content.
-
   final String title; // Judul kartu.
   final String content; // Isi kartu.
 
@@ -110,11 +101,11 @@ class InfoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      // Membuat kotak kartu dengan bayangan dibawahnya.
+      // Membuat kotak kartu dengan bayangan di bawahnya.
       elevation: 2.0,
       child: Container(
         // Mengatur ukuran dan jarak di dalam kartu.
-        width: MediaQuery.of(context).size.width / 3.5, // menyesuaikan dengan lebar device yang digunakan.
+        width: MediaQuery.of(context).size.width / 3.5,
         padding: const EdgeInsets.all(16.0),
         // Menyusun title dan content secara vertikal.
         child: Column(
@@ -136,7 +127,7 @@ class InfoCard extends StatelessWidget {
 class ItemHomepage {
   final String name;
   final IconData icon;
-  final Color color; // Menambahkan warna untuk setiap item
+  final Color color;
 
   ItemHomepage(this.name, this.icon, this.color);
 }
@@ -144,30 +135,35 @@ class ItemHomepage {
 // Class ItemCard
 class ItemCard extends StatelessWidget {
   // Menampilkan kartu dengan ikon dan nama.
-
   final ItemHomepage item;
-
   const ItemCard(this.item, {super.key});
 
   @override
   Widget build(BuildContext context) {
     return Material(
-      // Menentukan warna latar belakang dari item
-      color: item.color, // Agar setiap tombol punya warna berbeda
+      // Menentukan warna latar belakang dari tema aplikasi.
+      color: item.color,
       // Membuat sudut kartu melengkung.
       borderRadius: BorderRadius.circular(12),
-
       child: InkWell(
         // Aksi ketika kartu ditekan.
         onTap: () {
           // Menampilkan pesan SnackBar saat kartu ditekan.
-          // Agar pesan disesuaikan dengan nama tombol
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
-            ..showSnackBar(
-              SnackBar(content: Text("Kamu telah menekan tombol ${item.name}")),
+            ..showSnackBar(SnackBar(
+              content: Text("Kamu telah menekan tombol ${item.name}!"),
+            ));
+
+          // 🔹 Navigasi ke halaman form saat tombol Create Product ditekan
+          if (item.name == "Create Product") {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const ProductFormPage()),
             );
+          }
         },
+
         // Container untuk menyimpan Icon dan Text
         child: Container(
           padding: const EdgeInsets.all(8),
