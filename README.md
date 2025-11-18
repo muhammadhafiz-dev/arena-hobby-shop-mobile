@@ -178,3 +178,222 @@ Selain itu:
 - **Tombol utama (All/My/Create Product)** menggunakan warna berbeda (biru, hijau, merah) agar intuitif dan mudah dikenali.
 
 Dengan penerapan warna yang konsisten di seluruh aplikasi, pengguna dapat langsung mengenali nuansa visual “Arena Hobby Shop” sebagai brand yang dinamis dan sporty abiss.
+
+(------------------------------------------------------)
+
+# Tugas 9: Integrasi Layanan Web Django dengan Aplikasi Flutter
+
+## 1. Mengapa kita perlu membuat model Dart saat mengambil/mengirim data JSON?
+
+## Kenapa harus pakai model Dart?
+Saat menerima JSON dari Django, jauh lebih aman dan konsisten menggunakan **model Dart** daripada langsung memakai `Map<String, dynamic>`.
+
+### - Type Safety  
+Dengan model, setiap field memiliki tipe data jelas:
+- `price` → `int`  
+- `isFeatured` → `bool`  
+- `createdAt` → `DateTime`  
+
+Jika langsung pakai Map dan tipe salah → aplikasi bisa crash.
+
+### - Null-Safety  
+Model bisa memberikan default value dan mencegah error seperti:
+```
+null is not a subtype of type 'int'
+```
+
+### - Maintainability  
+Tanpa model:
+- kamu harus menulis string key berkali-kali
+- satu typo bisa merusak parsing JSON
+
+Dengan model:
+```dart
+product.name;
+product.price;
+```
+Lebih bersih, mudah dipahami, dan mudah dirawat.
+
+### - Autocomplete  
+IDE seperti VSCode/Android Studio akan membantu deteksi error lebih cepat.
+
+---
+
+## 2. Fungsi package `http` dan `CookieRequest`
+
+## `http`
+Digunakan untuk:
+- GET, POST, PUT, DELETE  
+Tetapi **tidak menyimpan cookie**, sehingga **tidak bisa login ke Django yang memakai session auth**.
+
+## `CookieRequest`
+Bagian dari `pbp_django_auth`, fungsinya:
+- login dan menyimpan cookie Django
+- postJson
+- get
+- logout  
+Semua request otomatis memakai cookie yang benar.
+
+## Perbedaan utama
+| Fitur | http | CookieRequest |
+|------|------|----------------|
+| Simpan cookie | ❌ | ✔ |
+| Bisa login Django | ❌ | ✔ |
+| Untuk API publik | ✔ | ❌ |
+| Untuk Django session auth | ❌ | ✔ |
+
+---
+
+## 3. Mengapa instance CookieRequest harus dibagikan ke semua komponen Flutter?
+
+### - Menjaga session login tetap konsisten  
+Jika halaman memakai instance CookieRequest berbeda → Django menganggap user belum login.
+
+### - Cookie harus sama di semua request  
+List produk, tambah produk, logout → semua butuh session yang sama.
+
+### - Menghindari passing parameter manual antar widget  
+Provider membuat CookieRequest bisa digunakan di seluruh aplikasi dengan:
+```dart
+final request = context.watch<CookieRequest>();
+```
+
+### - Menjaga state logged-in  
+Semua widget tau status login user tanpa refresh manual.
+
+---
+
+## 4. Konfigurasi konektivitas Flutter ↔ Django
+
+## - ALLOWED_HOSTS
+Flutter Web → `localhost`  
+Flutter Emulator → `10.0.2.2`
+
+Jika tidak:
+```
+Invalid HTTP_HOST header
+```
+
+## - CORS (untuk Flutter Web)
+Jika salah → error:
+```
+CORS policy blocked request
+```
+
+## - Cookie SameSite
+Agar Django mau mengirim session cookie ke Flutter Web/Emulator.
+
+## - Android Internet Permission
+Tambahkan pada `AndroidManifest.xml`:
+```xml
+<uses-permission android:name="android.permission.INTERNET"/>
+```
+
+Jika tidak → **tidak bisa request sama sekali**.
+
+---
+
+## 5. Mekanisme pengiriman data dari input Flutter → Django → kembali ke Flutter
+
+## - User mengisi form
+Semua input disimpan ke variabel:
+```dart
+_name, _price, _description, _category, _thumbnail
+```
+
+## - Flutter mengirim POST JSON
+```dart
+request.postJson("http://localhost:8000/create-flutter/", jsonEncode({...}))
+```
+
+## - Django menerima JSON
+`create_product_flutter`:
+- validasi
+- ubah ke model Product
+- simpan dengan `.save()`
+
+## - Django mengirim response JSON
+```json
+{ "status": "success", "product_id": "..." }
+```
+
+### - Flutter menampilkan snackbar
+### - Flutter memanggil API `/json/` untuk load ulang data
+### - JSON diparse dengan model Dart → ProductEntry
+### - Ditampilkan di ListView dalam UI
+
+---
+
+## 6. Mekanisme autentikasi login → register → logout
+
+## REGISTER
+1. Flutter kirim JSON → username, password1, password2  
+2. Django cek validasi  
+3. Django buat user  
+4. Flutter tampilkan pesan berhasil
+
+## LOGIN
+1. Flutter:
+```dart
+request.login("http://localhost:8000/auth/login/")
+```
+2. Django:
+   - validasi user
+   - membuat session
+   - mengirim cookie
+3. CookieRequest menyimpan cookie  
+4. Redirect ke HomePage
+
+## LOGOUT
+1. Flutter:
+```dart
+request.logout("http://localhost:8000/auth/logout/")
+```
+2. Django hapus session  
+3. Flutter redirect ke LoginPage  
+
+---
+
+# 7. Implementasi checklist (step-by-step)
+
+## - Step 1 — Setup Django
+- Buat model Product  
+- Buat views JSON  
+- Implementasi create_product_flutter  
+- Tambah proxy-image agar gambar aman diload
+
+## - Step 2 — Setup Autentikasi Django
+- Login  
+- Register  
+- Logout  
+- Semua berbasis JSON agar Flutter mudah konsumsi
+
+## - Step 3 — Setup Flutter Project
+- Install provider  
+- Install pbp_django_auth  
+- Buat CookieRequest di main.dart
+
+## - Step 4 — Membuat Model Dart
+- Ambil JSON dari Django  
+- Buat `ProductEntry` dengan parsing lengkap
+
+## - Step 5 — Product List Page
+- Fetch ke `/json/`  
+- Parse ke `List<ProductEntry>`  
+- Tampilkan menggunakan `ProductEntryCard`
+
+## - Step 6 — Product Form Page
+- Form lengkap dengan validasi  
+- POST JSON → Django  
+- Redirect ke home
+
+## - Step 7 — Drawer Navigation
+Semua navigasi sudah memakai push/pushReplacement.
+
+## - Step 8 — Debugging
+- Fix infinite loading  
+- Fix image error  
+- Fix int/double mismatch  
+- Fix endpoint URL emulator vs localhost  
+- Fix missing fields saat create product  
+

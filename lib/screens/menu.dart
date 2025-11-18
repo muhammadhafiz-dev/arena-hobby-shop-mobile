@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:arena_hobby_shop/widgets/left_drawer.dart';
-import 'package:arena_hobby_shop/product_form.dart';
+import 'package:arena_hobby_shop/screens/product_form.dart';
+import 'package:arena_hobby_shop/screens/product_entry_list.dart';
 
 class MyHomePage extends StatelessWidget {
   MyHomePage({super.key});
@@ -32,7 +33,7 @@ class MyHomePage extends StatelessWidget {
           ),
         ),
         // Warna latar belakang AppBar diambil dari skema warna tema aplikasi.
-        backgroundColor: Colors.red,
+        backgroundColor: Colors.orange,
       ),
 
       // Drawer navigasi di sisi kiri
@@ -141,22 +142,39 @@ class ItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      // Menentukan warna latar belakang dari tema aplikasi.
       color: item.color,
-      // Membuat sudut kartu melengkung.
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
-        // Aksi ketika kartu ditekan.
         onTap: () {
-          // Menampilkan pesan SnackBar saat kartu ditekan.
+          // Pesan ketika tombol ditekan
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(
-              content: Text("Kamu telah menekan tombol ${item.name}!"),
-            ));
+            ..showSnackBar(
+              SnackBar(content: Text("Kamu telah menekan tombol ${item.name}!")),
+            );
 
-          // 🔹 Navigasi ke halaman form saat tombol Create Product ditekan
-          if (item.name == "Create Product") {
+          // 🔹 Navigasi ke halaman List Semua Produk
+          if (item.name == "All Products") {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const ProductEntryListPage(),
+              ),
+            );
+          }
+
+          // 🔹 Navigasi ke halaman List Produk User Sendiri (nanti kamu buat filternya)
+          else if (item.name == "My Products") {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const ProductEntryListPage(),
+              ),
+            );
+          }
+
+          // 🔹 Navigasi ke halaman Create Product
+          else if (item.name == "Create Product") {
             Navigator.push(
               context,
               MaterialPageRoute(builder: (context) => const ProductFormPage()),
@@ -164,19 +182,13 @@ class ItemCard extends StatelessWidget {
           }
         },
 
-        // Container untuk menyimpan Icon dan Text
         child: Container(
           padding: const EdgeInsets.all(8),
           child: Center(
             child: Column(
-              // Menyusun ikon dan teks di tengah kartu.
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  item.icon,
-                  color: Colors.white,
-                  size: 30.0,
-                ),
+                Icon(item.icon, color: Colors.white, size: 30.0),
                 const Padding(padding: EdgeInsets.all(3)),
                 Text(
                   item.name,
@@ -191,3 +203,4 @@ class ItemCard extends StatelessWidget {
     );
   }
 }
+

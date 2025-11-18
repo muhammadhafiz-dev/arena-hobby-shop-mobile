@@ -1,19 +1,26 @@
 import 'package:flutter/material.dart';
-import 'package:arena_hobby_shop/menu.dart';
-import 'package:arena_hobby_shop/product_form.dart';
+import 'package:arena_hobby_shop/screens/menu.dart';
+import 'package:arena_hobby_shop/screens/product_form.dart';
+import 'package:arena_hobby_shop/screens/product_entry_list.dart';
+
+// Tambahan import untuk logout
+import 'package:arena_hobby_shop/screens/login.dart';
+import 'package:pbp_django_auth/pbp_django_auth.dart';
+import 'package:provider/provider.dart';
 
 class LeftDrawer extends StatelessWidget {
   const LeftDrawer({super.key});
 
   @override
   Widget build(BuildContext context) {
-    // Drawer sebagai menu navigasi sisi kiri
+    final request = context.watch<CookieRequest>(); // Wajib untuk auth
+
     return Drawer(
       child: ListView(
         children: [
-          // Drawer Header menampilkan judul aplikasi
+          // HEADER
           const DrawerHeader(
-            decoration: BoxDecoration(color: Colors.red),
+            decoration: BoxDecoration(color: Colors.orange),
             child: Column(
               children: [
                 Text(
@@ -25,42 +32,86 @@ class LeftDrawer extends StatelessWidget {
                     color: Colors.white,
                   ),
                 ),
-                Padding(padding: EdgeInsets.all(10)),
+                SizedBox(height: 10),
                 Text(
                   "Tempat terbaik untuk semua hobi Anda!",
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 15,
                     color: Colors.white,
-                    fontWeight: FontWeight.normal,
                   ),
                 ),
               ],
             ),
           ),
 
-          // Navigasi ke halaman utama
+          // PRODUCT LIST
           ListTile(
-            leading: const Icon(Icons.home_outlined),
-            title: const Text('Halaman Utama'),
+            leading: const Icon(Icons.list),
+            title: const Text('Product List'),
             onTap: () {
-              Navigator.pushReplacement(
+              Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => MyHomePage()),
+                MaterialPageRoute(
+                  builder: (context) => const ProductEntryListPage(),
+                ),
               );
             },
           ),
 
-          // Navigasi ke halaman tambah produk
+          // TAMBAH PRODUK
           ListTile(
             leading: const Icon(Icons.add_box_outlined),
             title: const Text('Tambah Produk'),
             onTap: () {
-              Navigator.pushReplacement(
+              Navigator.push(
                 context,
                 MaterialPageRoute(
-                    builder: (context) => const ProductFormPage()),
+                  builder: (context) => const ProductFormPage(),
+                ),
               );
+            },
+          ),
+
+          const Divider(),
+
+          // LOGOUT
+          ListTile(
+            leading: const Icon(Icons.logout, color: Colors.red),
+            title: const Text(
+              'Logout',
+              style: TextStyle(color: Colors.red),
+            ),
+            onTap: () async {
+              final response =
+                  await request.logout("http://localhost:8000/auth/logout/");
+
+              String message = response["message"];
+
+              if (context.mounted) {
+                if (response['status'] == true) {
+                  String uname = response["username"];
+
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text("$message See you again, $uname."),
+                    ),
+                  );
+
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const LoginPage(),
+                    ),
+                  );
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(message),
+                    ),
+                  );
+                }
+              }
             },
           ),
         ],
